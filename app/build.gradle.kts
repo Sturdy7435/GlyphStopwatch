@@ -36,6 +36,8 @@ android {
 }
 
 dependencies {
+    implementation(files("libs/glyph-matrix-sdk-2.0.aar"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
