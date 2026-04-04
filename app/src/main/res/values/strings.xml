@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Glyph Stopwatch</string>
+    <string name="toy_name">GlyphStopWatch</string>
+    <string name="toy_summary">Seconds stopwatch on the Glyph matrix</string>
+    <string name="image_description">Glyph Toys</string>
+    <string name="open_toys">OPEN GLYPH TOYS</string>
+    <string name="version">v%1$s</string>
 </resources>
