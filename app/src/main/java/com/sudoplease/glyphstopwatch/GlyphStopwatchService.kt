@@ -103,7 +103,7 @@ class GlyphStopwatchService : Service() {
                             .setText(seconds.toString())
                             .setPosition(3, 3)
                             .build()
-                    ).build(applicationContext)
+                    ).build(applicationContext).render()
                 )
             }
         }
