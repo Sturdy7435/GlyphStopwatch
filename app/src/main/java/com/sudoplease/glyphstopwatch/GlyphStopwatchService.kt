@@ -112,7 +112,7 @@ class GlyphStopwatchService : Service() {
                 val showOne: Boolean = seconds >= 100
                 val xPosition: Int = if (showOne) 4 else 2
 
-                val frame = GlyphMatrixFrame.Builder()
+                val frameBuilder: GlyphMatrixFrame.Builder = GlyphMatrixFrame.Builder()
                     .addTop(
                         GlyphMatrixObject.Builder()
                             .setText(String.format(Locale.UK, "%02d", seconds % 100))
@@ -120,7 +120,7 @@ class GlyphStopwatchService : Service() {
                             .build()
                     )
                 if (showOne) {
-                    frame.addMid(
+                    frameBuilder.addMid(
                         GlyphMatrixObject.Builder()
                             .setText("1")
                             .setPosition(0, 3)
@@ -128,7 +128,7 @@ class GlyphStopwatchService : Service() {
                     )
                 }
 
-                glyphMatrixManager?.setMatrixFrame(frame.build(applicationContext).render())
+                glyphMatrixManager?.setMatrixFrame(frameBuilder.build(applicationContext).render())
 
                 val loopDuration = SystemClock.elapsedRealtime() - now
                 delay((1000 - loopDuration).coerceAtLeast(0))
