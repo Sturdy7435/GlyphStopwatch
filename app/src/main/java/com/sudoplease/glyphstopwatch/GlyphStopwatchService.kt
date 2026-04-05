@@ -30,7 +30,8 @@ class GlyphStopwatchService : Service() {
     private var scope: CoroutineScope? = null
     private var loopJob: Job? = null
 
-    private val handler = object : Handler(Looper.getMainLooper()) {
+    // Calls the corresponding function on glyph toy events
+    private val serviceHandler = object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(msg: Message) {
             when (msg.what) {
                 GlyphToy.MSG_GLYPH_TOY -> {
@@ -49,9 +50,10 @@ class GlyphStopwatchService : Service() {
             }
         }
     }
-    private val messenger = Messenger(handler)
+    private val messenger = Messenger(serviceHandler)
 
-    private val callback = object : GlyphMatrixManager.Callback {
+    // Logs glyph matrix data on initialization/uninitialization
+    private val initCallback = object : GlyphMatrixManager.Callback {
         override fun onServiceConnected(name: ComponentName?) {
             val target = Glyph.DEVICE_25111p
             val registered = glyphMatrixManager?.register(target)
@@ -61,6 +63,8 @@ class GlyphStopwatchService : Service() {
                 TAG,
                 "Glyph service connected — target=$target registered=$registered matrixLen=$matrixLen"
             )
+
+            startStopwatch()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -68,16 +72,19 @@ class GlyphStopwatchService : Service() {
         }
     }
 
+    // Initialize glyphMatrixManager
     override fun onBind(intent: Intent?): IBinder? {
         Log.d(TAG, "onBind")
         glyphMatrixManager = GlyphMatrixManager.getInstance(applicationContext)?.also {
-            it.init(callback)
+            it.init(initCallback)
         }
         return messenger.binder
     }
 
+    // Uninitialize glyphMatrixManager
     override fun onUnbind(intent: Intent?): Boolean {
         Log.d(TAG, "onUnbind")
+        killStopwatch()
         try {
             glyphMatrixManager?.turnOff()
         } catch (_: GlyphException) {
@@ -135,6 +142,7 @@ class GlyphStopwatchService : Service() {
         }
     }
 
+    // Called every minute when AOD is active
     private fun onAod() {
         Log.d(TAG, "AOD event")
     }
