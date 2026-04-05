@@ -9,6 +9,7 @@ import android.os.Looper
 import android.util.Log
 import android.os.Messenger
 import android.os.Message
+import android.os.SystemClock
 import com.nothing.ketchum.Common
 import com.nothing.ketchum.Glyph
 import com.nothing.ketchum.GlyphException
@@ -95,23 +96,29 @@ class GlyphStopwatchService : Service() {
     }
 
     private fun startStopwatch() {
-        seconds = 0
+        // Will be incremented to 0 before rendering
+        seconds = -1
         scope = CoroutineScope(Dispatchers.Default)
         loopJob = scope?.launch {
             while (isActive) {
-                delay(1000)
+                val now = SystemClock.elapsedRealtime()
+
                 seconds++
                 if (seconds > 99) {
                     seconds = 0
                 }
+
                 glyphMatrixManager?.setMatrixFrame(
                     GlyphMatrixFrame.Builder().addTop(
                         GlyphMatrixObject.Builder()
-                            .setText(seconds.toString())
-                            .setPosition(3, 3)
+                            .setText(String.format("%02d", seconds))
+                            .setPosition(2, 3)
                             .build()
                     ).build(applicationContext).render()
                 )
+
+                val loopDuration = SystemClock.elapsedRealtime() - now
+                delay((1000 - loopDuration).coerceAtLeast(0))
             }
         }
         Log.d(TAG, "Stopwatch started")
