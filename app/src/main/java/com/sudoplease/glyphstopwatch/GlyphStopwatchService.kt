@@ -6,10 +6,10 @@ import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.util.Log
-import android.os.Messenger
 import android.os.Message
+import android.os.Messenger
 import android.os.SystemClock
+import android.util.Log
 import com.nothing.ketchum.Common
 import com.nothing.ketchum.Glyph
 import com.nothing.ketchum.GlyphException
@@ -24,6 +24,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 class GlyphStopwatchService : Service() {
     private var glyphMatrixManager: GlyphMatrixManager? = null
@@ -104,18 +105,30 @@ class GlyphStopwatchService : Service() {
                 val now = SystemClock.elapsedRealtime()
 
                 seconds++
-                if (seconds > 99) {
+                if (seconds > 199) {
                     seconds = 0
                 }
 
-                glyphMatrixManager?.setMatrixFrame(
-                    GlyphMatrixFrame.Builder().addTop(
+                val showOne: Boolean = seconds >= 100
+                val xPosition: Int = if (showOne) 4 else 2
+
+                val frame = GlyphMatrixFrame.Builder()
+                    .addTop(
                         GlyphMatrixObject.Builder()
-                            .setText(String.format("%02d", seconds))
-                            .setPosition(2, 3)
+                            .setText(String.format(Locale.UK, "%02d", seconds % 100))
+                            .setPosition(xPosition, 3)
                             .build()
-                    ).build(applicationContext).render()
-                )
+                    )
+                if (showOne) {
+                    frame.addMid(
+                        GlyphMatrixObject.Builder()
+                            .setText("1")
+                            .setPosition(0, 3)
+                            .build()
+                    )
+                }
+
+                glyphMatrixManager?.setMatrixFrame(frame.build(applicationContext).render())
 
                 val loopDuration = SystemClock.elapsedRealtime() - now
                 delay((1000 - loopDuration).coerceAtLeast(0))
