@@ -41,7 +41,7 @@
                 android:resource="@string/toy_name" />
             <meta-data
                 android:name="com.nothing.glyph.toy.image"
-                android:resource="@mipmap/ic_launcher" />
+                android:resource="@drawable/tool_icon" />
             <meta-data
                 android:name="com.nothing.glyph.toy.summary"
                 android:resource="@string/toy_summary" />
