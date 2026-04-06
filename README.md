@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./app/src/main/ic_launcher-playstore.png" width="128" alt="Glyph Stopwatch logo"/>
+</p>
+
 <h1 align="center">Glyph Stopwatch</h1>
 
 <p align="center">
@@ -9,7 +13,7 @@
 
 ## Controls
 - **Shake your phone** to reset the stopwatch
-- **Flick your phone** to pause or start the stopwatch.
+- **Flick your phone** to pause or resume the stopwatch.
 
 ## Enable the Glyph Tool/Toy
 1. Open the app
