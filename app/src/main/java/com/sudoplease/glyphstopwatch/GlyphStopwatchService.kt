@@ -8,31 +8,22 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
-import android.os.SystemClock
 import android.util.Log
 import com.nothing.ketchum.Common
 import com.nothing.ketchum.Glyph
 import com.nothing.ketchum.GlyphException
-import com.nothing.ketchum.GlyphMatrixFrame
 import com.nothing.ketchum.GlyphMatrixManager
-import com.nothing.ketchum.GlyphMatrixObject
 import com.nothing.ketchum.GlyphToy
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import java.util.Locale
 
 class GlyphStopwatchService : Service() {
-    private var glyphMatrixManager: GlyphMatrixManager? = null
-    private var seconds: Int = 0
-    private var scope: CoroutineScope? = null
-    private var loopJob: Job? = null
+    companion object {
+        private const val TAG = "GlyphStopwatch"
+    }
 
-    // Calls the corresponding function on glyph toy events
+    private var glyphMatrixManager: GlyphMatrixManager? = null
+    private var stopwatch: Stopwatch? = null
+    private var accelInput: AccelerometerInput? = null
+
     private val serviceHandler = object : Handler(Looper.getMainLooper()) {
         override fun handleMessage(msg: Message) {
             when (msg.what) {
@@ -54,7 +45,6 @@ class GlyphStopwatchService : Service() {
     }
     private val messenger = Messenger(serviceHandler)
 
-    // Logs glyph matrix data on initialization/uninitialization
     private val initCallback = object : GlyphMatrixManager.Callback {
         override fun onServiceConnected(name: ComponentName?) {
             val target = Glyph.DEVICE_25111p
@@ -63,10 +53,10 @@ class GlyphStopwatchService : Service() {
 
             Log.d(
                 TAG,
-                "Glyph service connected — target=$target registered=$registered matrixLen=$matrixLen"
+                "Glyph service connected - target=$target registered=$registered matrixLen=$matrixLen"
             )
 
-            startStopwatch()
+            onToyStart()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -74,100 +64,59 @@ class GlyphStopwatchService : Service() {
         }
     }
 
-    // Initialize glyphMatrixManager
     override fun onBind(intent: Intent?): IBinder? {
-        Log.d(TAG, "onBind")
         glyphMatrixManager = GlyphMatrixManager.getInstance(applicationContext)?.also {
             it.init(initCallback)
         }
+
+        Log.d(TAG, "Glyph service bound")
         return messenger.binder
     }
 
-    // Uninitialize glyphMatrixManager
     override fun onUnbind(intent: Intent?): Boolean {
-        Log.d(TAG, "onUnbind")
-        killStopwatch()
         try {
             glyphMatrixManager?.turnOff()
         } catch (_: GlyphException) {
         }
         glyphMatrixManager?.unInit()
         glyphMatrixManager = null
+
+        Log.d(TAG, "Glyph service unbound")
         return false
     }
 
-    private fun startStopwatch() {
-        // Will be incremented to 0 before rendering
-        seconds = -1
-        scope = CoroutineScope(Dispatchers.Default)
-        loopJob = scope?.launch {
-            while (isActive) {
-                val now = SystemClock.elapsedRealtime()
-
-                seconds++
-                if (seconds > 199) {
-                    seconds = 0
-                }
-
-                val showOne: Boolean = seconds >= 100
-                val xPosition: Int = if (showOne) 4 else 2
-
-                val frameBuilder: GlyphMatrixFrame.Builder = GlyphMatrixFrame.Builder()
-                    .addTop(
-                        GlyphMatrixObject.Builder()
-                            .setText(String.format(Locale.UK, "%02d", seconds % 100))
-                            .setPosition(xPosition, 3)
-                            .build()
-                    )
-                if (showOne) {
-                    frameBuilder.addMid(
-                        GlyphMatrixObject.Builder()
-                            .setText("1")
-                            .setPosition(0, 3)
-                            .build()
-                    )
-                }
-
-                glyphMatrixManager?.setMatrixFrame(frameBuilder.build(applicationContext).render())
-
-                val loopDuration = SystemClock.elapsedRealtime() - now
-                delay((1000 - loopDuration).coerceAtLeast(0))
-            }
-        }
-        Log.d(TAG, "Stopwatch started")
-    }
-
-    private fun killStopwatch() {
-        loopJob?.cancel()
-        scope?.cancel()
-        scope = null
-        Log.d(TAG, "Stopwatch killed")
-    }
-
     private fun onPrepare() {
-        Log.d(TAG, "Toy prepare")
+        Log.d(TAG, "Toy prepared")
     }
 
     private fun onToyStart() {
-        Log.d(TAG, "Toy start")
-        startStopwatch()
+        stopwatch = Stopwatch(applicationContext)
+        stopwatch?.onNewFrame = { glyphMatrixManager?.setMatrixFrame(it.render()) }
+        stopwatch?.init()
+
+        accelInput = AccelerometerInput(applicationContext)
+        accelInput?.onFlick = { stopwatch?.toggle() }
+        accelInput?.start()
+
+        Log.d(TAG, "Toy started")
     }
 
     private fun onToyEnd() {
-        Log.d(TAG, "Toy end")
-        killStopwatch()
         try {
             glyphMatrixManager?.turnOff()
         } catch (_: GlyphException) {
         }
+
+        accelInput?.stop()
+        accelInput = null
+        stopwatch?.kill()
+        stopwatch = null
+
+        Log.d(TAG, "Toy ended")
     }
 
     // Called every minute when AOD is active
     private fun onAod() {
         Log.d(TAG, "AOD event")
-    }
-
-    companion object {
-        private const val TAG = "GlyphStopwatch"
     }
 }
