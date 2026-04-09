@@ -1,7 +1,7 @@
 package com.sudoplease.glyphstopwatch
 
 import android.content.Context
-import android.os.SystemClock
+import android.os.SystemClock.elapsedRealtime
 import com.nothing.ketchum.GlyphMatrixFrame
 import com.nothing.ketchum.GlyphMatrixObject
 import kotlinx.coroutines.CoroutineScope
@@ -17,23 +17,36 @@ class Stopwatch(private val context: Context) {
     private var scope: CoroutineScope? = null
     private var loopJob: Job? = null
     private var seconds: Int = 0
+    private var remainingMs: Long = 0L
+    private var lastUpdate: Long = 0L
 
     /** Called when `seconds` changes. */
     var onNewFrame: ((GlyphMatrixFrame) -> Unit)? = null
 
     fun init() {
-        seconds = -1
+        seconds = 0
+        remainingMs = 1000L
+        lastUpdate = elapsedRealtime()
         scope = CoroutineScope(Dispatchers.Default)
         start()
     }
 
     private fun start() {
+        if (loopJob?.isActive == true) {
+            return
+        }
+
         loopJob = scope?.launch {
+            delay(remainingMs)
+            remainingMs = 0L
+
             while (isActive) {
-                val now = SystemClock.elapsedRealtime()
+                val now = elapsedRealtime()
+
                 onNewFrame?.invoke(generateFrame())
-                val loopDuration = SystemClock.elapsedRealtime() - now
-                delay((1000 - loopDuration).coerceAtLeast(0))
+
+                lastUpdate = elapsedRealtime()
+                delay((1000L - (lastUpdate - now)).coerceAtLeast(0))
             }
         }
     }
@@ -51,6 +64,7 @@ class Stopwatch(private val context: Context) {
 
     fun toggle() {
         if (loopJob?.isActive == true) {
+            remainingMs = (1000L - (elapsedRealtime() - lastUpdate)).coerceAtLeast(0)
             pause()
         } else {
             start()
