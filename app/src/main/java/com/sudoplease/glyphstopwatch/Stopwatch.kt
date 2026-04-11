@@ -24,8 +24,7 @@ class Stopwatch(private val context: Context) {
     var onNewFrame: ((GlyphMatrixFrame) -> Unit)? = null
 
     fun init() {
-        seconds = 0
-        remainingMs = 1000L
+        seconds = -1
         lastUpdate = elapsedRealtime()
         scope = CoroutineScope(Dispatchers.Default)
         start()
@@ -54,6 +53,12 @@ class Stopwatch(private val context: Context) {
     fun pause() {
         loopJob?.cancel()
         loopJob = null
+    }
+
+    fun reset() {
+        pause()
+        seconds = -1
+        onNewFrame?.invoke(generateFrame())
     }
 
     fun kill() {

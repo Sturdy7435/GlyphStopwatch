@@ -96,6 +96,7 @@ class GlyphStopwatchService : Service() {
 
         accelInput = AccelerometerInput(applicationContext)
         accelInput?.onFlick = { stopwatch?.toggle() }
+        accelInput?.onShake = { stopwatch?.reset() }
         accelInput?.start()
 
         Log.d(TAG, "Toy started")
