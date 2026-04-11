@@ -13,7 +13,7 @@ class AccelerometerInput(context: Context) : SensorEventListener {
         private const val TAG: String = "AccelerometerInput"
 
         private const val FLICK_THRESHOLD: Float = 8f
-        private const val FLICK_COOLDOWN_MS: Long = 100L
+        private const val FLICK_COOLDOWN_MS: Long = 300L
 
         private const val SHAKE_FLICK_COUNT: Int = 3
         private const val SHAKE_WINDOW_MS: Long = 1000L
