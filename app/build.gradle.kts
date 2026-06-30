@@ -22,11 +22,15 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        debug {
+            isMinifyEnabled = false
         }
     }
     compileOptions {
@@ -39,7 +43,7 @@ android {
 }
 
 dependencies {
-    implementation(files("libs/glyph-matrix-sdk-2.0.aar"))
+    implementation(files("glyphmatrix-developer-kit/glyph-matrix-sdk-2.0.aar"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
